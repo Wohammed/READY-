@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة النجاح: منصة الاستعداد لمباراة التعليم 2025</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Tajawal', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#fdf8f6', 100: '#f2e8e5', 200: '#eaddd7', 300: '#e0cec7',
+                            400: '#d2bab0', 500: '#a18072', 600: '#8a6a5c', 700: '#725548',
+                            800: '#5e4539', 900: '#4a362c',
+                        },
+                        accent: { light: '#4fd1c5', DEFAULT: '#38b2ac', dark: '#319795' },
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #f9f5f2; }
+        
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #4a362c; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #8a6a5c; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #a18072; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #a18072; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #8a6a5c; }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        .nav-item.active {
+            background-color: #a18072; color: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        
+        /* Security Overlay */
+        #security-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #5e4539 0%, #2d3748 100%);
+            z-index: 9999; display: flex; align-items: center; justify-content: center;
+        }
+    </style>
+</head>
+<body class="text-gray-800 font-sans min-h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <div id="security-overlay">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md mx-4 text-center animate-fade-in relative">
+            <div class="w-16 h-16 bg-brand-500 rounded-full flex items-center justify-center mx-auto mb-4 text-white text-2xl shadow-lg">
+                <i class="fas fa-graduation-cap"></i>
+            </div>
+            
+            <h2 id="auth-title" class="text-2xl font-bold text-gray-800 mb-2">تسجيل الدخول</h2>
+            <p id="auth-subtitle" class="text-gray-500 text-sm mb-6">احفظ تقدمك واستعد للمباراة بذكاء</p>
+
+            <button onclick="handleGoogleLogin()" 
+                class="w-full bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold py-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-3 mb-4 disabled:opacity-50">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google">
+                <span id="google-btn-text">المتابعة باستخدام Google</span>
+            </button>
+
+            <div class="relative flex py-2 items-center mb-4">
+                <div class="flex-grow border-t border-gray-300"></div>
+                <span class="flex-shrink-0 mx-4 text-gray-400 text-xs">أو بالبريد الإلكتروني</span>
+                <div class="flex-grow border-t border-gray-300"></div>
+            </div>
+            
+            <form id="auth-form" class="space-y-4 text-right" dir="rtl" onsubmit="handleEmailAuth(event)">
+                <div id="name-field" class="relative hidden">
+                    <input type="text" id="user-name" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"
+                        placeholder="الاسم الكامل">
+                    <i class="fas fa-user absolute left-4 top-3.5 text-gray-400"></i>
+                </div>
+
+                <div class="relative">
+                    <input type="email" id="user-email" required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"
+                        placeholder="البريد الإلكتروني">
+                    <i class="fas fa-envelope absolute left-4 top-3.5 text-gray-400"></i>
+                </div>
+
+                <div class="relative">
+                    <input type="password" id="user-password" required minlength="6"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"
+                        placeholder="كلمة المرور">
+                    <i class="fas fa-lock absolute left-4 top-3.5 text-gray-400"></i>
+                </div>
+
+                <div id="auth-error" class="text-red-500 text-xs hidden text-center bg-red-50 p-2 rounded border border-red-100"></div>
+
+                <button type="submit" id="submit-btn"
+                    class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-lg shadow-md transition-all disabled:opacity-50">
+                    دخول
+                </button>
+            </form>
+
+            <div class="mt-6 text-sm text-gray-600">
+                <span id="toggle-text">ليس لديك حساب؟</span>
+                <button onclick="toggleAuthMode()" class="text-brand-600 font-bold hover:underline mx-1">
+                    <span id="toggle-btn-text">إنشاء حساب جديد</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-wrapper" class="hidden flex-1 flex flex-col md:flex-row h-screen w-full">
+        <aside id="sidebar" class="bg-brand-800 text-white w-full md:w-64 flex-shrink-0 hidden md:flex flex-col h-screen shadow-xl z-40 transition-all duration-300 absolute md:relative">
+            <div class="p-6 border-b border-brand-600 bg-brand-900">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-accent flex items-center justify-center text-white font-bold text-xl shadow-inner">
+                        <i class="fas fa-user-graduate"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-lg tracking-wide">الاستعداد الشامل</h2>
+                        <div class="flex items-center gap-1">
+                            <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                            <p id="user-display-name" class="text-xs text-brand-300 truncate w-24">مرحبا بك</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-4 px-2 space-y-1 custom-scroll">
+                <button onclick="switchView('dashboard')" class="nav-item active w-full text-right px-4 py-3 rounded-lg flex items-center gap-3 transition-colors hover:bg-brand-700">
+                    <i class="fas fa-chart-pie w-6 text-center"></i> <span>لوحة القيادة</span>
+                </button>
+                
+                <div class="px-4 py-2 text-xs font-bold text-brand-400 uppercase tracking-wider mt-4 mb-1">المواد الدراسية</div>
+                
+                <button onclick="switchView('arabic')" class="nav-item w-full text-right px-4 py-3 rounded-lg flex items-center gap-3 transition-colors hover:bg-brand-700">
+                    <i class="fas fa-language w-6 text-center"></i> <span>العربية وديداكتيكها</span>
+                </button>
+                <button onclick="switchView('french')" class="nav-item w-full text-right px-4 py-3 rounded-lg flex items-center gap-3 transition-colors hover:bg-brand-700">
+                    <i class="fas fa-comment-dots w-6 text-center"></i> <span>الفرنسية وديداكتيكها</span>
+                </button>
+                <button onclick="switchView('math')" class="nav-item w-full text-right px-4 py-3 rounded-lg flex items-center gap-3 transition-colors hover:bg-brand-700">
+                    <i class="fas fa-calculator w-6 text-center"></i> <span>الرياضيات وديداكتيكها</span>
+                </button>
+                <button onclick="switchView('science')" class="nav-item w-full text-right px-4 py-3 rounded-lg flex items-center gap-3 transition-colors hover:bg-brand-700">
+                    <i class="fas fa-flask w-6 text-center"></i> <span>النشاط العلمي وديداكتيكه</span>
+                </button>
+                <button onclick="switchView('education')" class="nav-item w-full text-right px-4 py-3 rounded-lg flex items-center gap-3 transition-colors hover:bg-brand-700">
+                    <i class="fas fa-book-reader w-6 text-center"></i> <span>علوم التربية</span>
+                </button>
+
+                <button onclick="switchView('reviews')" class="nav-item w-full text-right px-4 py-3 rounded-lg flex items-center gap-3 transition-colors hover:bg-brand-700">
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-brand-700 bg-brand-900">
+                <button onclick="handleLogout()" class="w-full bg-red-500/20 hover:bg-red-500/40 text-red-200 text-sm py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                    <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 h-screen overflow-y-auto relative bg-brand-50 flex flex-col">
+            
+            <div class="md:hidden bg-brand-700 text-white p-4 flex justify-between items-center shadow-md sticky top-0 z-30">
+                <h1 class="font-bold text-lg">بوابة النجاح 2025</h1>
+                <button id="mobile-menu-btn" class="text-white focus:outline-none">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 p-4 md:p-8 pb-24">
+                
+                <div id="view-dashboard" class="space-y-8 animate-fade-in">
+                    <header class="mb-8">
+                        <h1 class="text-3xl font-bold text-brand-800 mb-2">لوحة القيادة المركزية</h1>
+                        <p class="text-gray-600 max-w-3xl">
+                            مرحباً بك. هذه الخطة هي عصارة تحليل دقيق للامتحانات السابقة (2021-2025).
+                            <span class="font-bold text-brand-600"> اتبع الخطوات، وستصل للهدف بإذن الله.</span>
+                        </p>
+                    </header>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="glass-panel p-6 rounded-xl shadow-sm border-r-4 border-accent relative overflow-hidden">
+                            <h3 class="text-gray-500 text-sm font-medium mb-1 relative z-10">المهام المنجزة</h3>
+                            <div class="flex items-baseline relative z-10">
+                                <span id="stat-completed" class="text-4xl font-bold text-brand-800">0</span>
+                                <span id="stat-total" class="mr-2 text-sm text-gray-400">/ 0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-panel p-6 rounded-xl shadow-sm border-r-4 border-brand-500 bg-brand-600 text-white relative overflow-hidden col-span-1 md:col-span-2">
+                            <h3 class="text-brand-100 text-sm font-medium mb-1 relative z-10">نصيحة اليوم</h3>
+                            <div class="text-lg font-bold relative z-10 leading-snug">"ركز على مدارس الريادة و TaRL، فهي محور امتحانات 2026."</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="font-bold text-lg text-brand-800 mb-4 border-b pb-2">تقدمك في كل مادة</h3>
+                            <div class="chart-container" style="height: 300px;">
+                                <canvas id="progressChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="font-bold text-lg text-brand-800 mb-4 border-b pb-2">توزيع الأهمية (حسب التوصيف)</h3>
+                            <div class="chart-container" style="height: 300px;">
+                                <canvas id="weightChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-subject" class="hidden space-y-6 animate-fade-in">
+                    <header class="bg-white p-6 rounded-xl shadow-sm border-r-4 border-brand-500 flex flex-col md:flex-row justify-between gap-4">
+                        <div>
+                            <h2 id="subject-title" class="text-2xl font-bold text-brand-800"></h2>
+                            <p id="subject-desc" class="text-gray-600 text-sm mt-1"></p>
+                        </div>
+                        <div class="flex items-center gap-4 bg-gray-50 px-4 py-2 rounded-lg">
+                            <div class="text-center">
+                                <span id="subject-percent" class="block text-2xl font-bold text-accent">0%</span>
+                                <span class="text-xs text-gray-500">منجز</span>
+                            </div>
+                            <div class="w-24 h-3 bg-gray-200 rounded-full overflow-hidden">
+                                <div id="subject-progress-bar" class="h-full bg-accent transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </header>
+
+                    <div class="flex gap-2 border-b border-gray-200 pb-1 overflow-x-auto">
+                        <button onclick="filterTasks('all')" class="px-5 py-2 rounded-t-lg bg-brand-100 text-brand-800 font-medium hover:bg-brand-200 text-sm whitespace-nowrap">الكل</button>
+                        <button onclick="filterTasks('knowledge')" class="px-5 py-2 rounded-t-lg bg-white text-gray-600 hover:bg-gray-50 text-sm whitespace-nowrap">المعارف الأكاديمية</button>
+                        <button onclick="filterTasks('didactics')" class="px-5 py-2 rounded-t-lg bg-white text-gray-600 hover:bg-gray-50 text-sm whitespace-nowrap">الديداكتيك (المنهجية)</button>
+                    </div>
+
+                    <div id="tasks-container" class="grid grid-cols-1 gap-3 pb-8"></div>
+                </div>
+
+                <div id="view-reviews" class="hidden space-y-8 animate-fade-in">
+                    <header class="text-center mb-10">
+                        <h2 class="text-3xl font-bold text-brand-800">ماذا يقول الناجحون؟</h2>
+                        <p class="text-gray-600 mt-2">انضم إلى مئات الأساتذة الذين حققوا حلمهم بهذه المنهجية</p>
+                    </header>
+                </div>
+            </div>
+
+            <footer class="bg-brand-900 text-brand-200 py-8 px-4 mt-auto border-t-4 border-accent">
+                <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-right">
+                    <div>
+                        <h4 class="text-white font-bold text-lg mb-4 flex items-center justify-center md:justify-start gap-2">
+                            <i class="fas fa-graduation-cap text-accent"></i> بوابة النجاح
+                        </h4>
+                        <p class="text-sm text-brand-300 leading-relaxed">
+                            منصة رقمية متكاملة تهدف لمرافقة المترشحين لمباراة التعليم. محتوى دقيق، تنظيم محكم، ونتائج مضمونة بإذن الله.
+                        </p>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold text-lg mb-4">خدمة العملاء</h4>
+                        <p class="text-sm mb-2">هل واجهت مشكلة تقنية؟ تواصل معنا:</p>
+                        <div class="flex flex-col gap-2 items-center md:items-start">
+                            <a href="mailto:med2005.aymen2009@gmail.com" class="text-brand-300 hover:text-white text-sm mt-2 transition-colors">
+                                <i class="fas fa-envelope ml-2"></i> med2005.aymen2009@gmail.com
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="border-t border-brand-800 mt-8 pt-4 text-center text-xs text-brand-400 font-mono">
+                    &copy; 2025 جميع الحقوق محفوظة.
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            
+            const firebaseConfig = {
+              apiKey: "AIzaSyCpdp8gb7vmREnaM-pYWnIrAsG-omnE77U",
+              authDomain: "todolist--2026.firebaseapp.com",
+              projectId: "todolist--2026",
+              storageBucket: "todolist--2026.firebasestorage.app",
+              messagingSenderId: "723092973089",
+              appId: "1:723092973089:web:0e16d383cde6c6fbc3e560",
+              measurementId: "G-22GDXLNT4B"
+            };
+
+            firebase.initializeApp(firebaseConfig);
+            const auth = firebase.auth();
+            const db = firebase.firestore();
+
+            // 🟢 إصلاح 1: تفعيل الحفظ عند انقطاع الإنترنت (Offline Persistence)
+            db.enablePersistence().catch((err) => {
+                console.warn("Offline persistence error:", err.code);
+            });
+
+            // --- GLOBAL STATE ---
+            let currentUser = null;
+            let completedTasks = []; 
+            let currentView = 'dashboard';
+            window.currentFilter = 'all'; 
+            let isRegisterMode = false;
+            let weightChartInst = null;
+            let progressChartInst = null;
+
+            // Auth Functions
+            window.toggleAuthMode = function() {
+                isRegisterMode = !isRegisterMode;
+                const nameField = document.getElementById('name-field');
+                const title = document.getElementById('auth-title');
+                const btn = document.getElementById('submit-btn');
+                const toggleBtn = document.getElementById('toggle-btn-text');
+                const toggleText = document.getElementById('toggle-text');
+
+                if(isRegisterMode) {
+                    nameField.classList.remove('hidden');
+                    document.getElementById('user-name').required = true;
+                    title.innerText = "إنشاء حساب جديد";
+                    btn.innerText = "تسجيل و بدء";
+                    toggleText.innerText = "لديك حساب بالفعل؟";
+                    toggleBtn.innerText = "تسجيل الدخول";
+                } else {
+                    nameField.classList.add('hidden');
+                    document.getElementById('user-name').required = false;
+                    title.innerText = "تسجيل الدخول";
+                    btn.innerText = "دخول";
+                    toggleText.innerText = "ليس لديك حساب؟";
+                    toggleBtn.innerText = "إنشاء حساب جديد";
+                }
+            }
+
+            window.handleEmailAuth = function(e) {
+                e.preventDefault();
+                const email = document.getElementById('user-email').value;
+                const password = document.getElementById('user-password').value;
+                const name = document.getElementById('user-name').value;
+                const errorDiv = document.getElementById('auth-error');
+                const btn = document.getElementById('submit-btn');
+
+                errorDiv.classList.add('hidden');
+                btn.disabled = true;
+                btn.innerText = "جاري الاتصال...";
+
+                if (isRegisterMode) {
+                    auth.createUserWithEmailAndPassword(email, password)
+                        .then((userCredential) => {
+                            return db.collection("users").doc(userCredential.user.uid).set({
+                                name: name,
+                                email: email,
+                                completedTasks: [],
+                                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                            }, { merge: true }).then(() => {
+                                return userCredential.user.updateProfile({ displayName: name });
+                            });
+                        })
+                        .then(() => { btn.innerText = "تم بنجاح!"; })
+                        .catch((error) => showError(error, btn));
+                } else {
+                    auth.signInWithEmailAndPassword(email, password)
+                        .then(() => { btn.innerText = "تم بنجاح!"; })
+                        .catch((error) => showError(error, btn));
+                }
+            }
+
+            window.handleGoogleLogin = function() {
+                const btn = document.querySelector('button[onclick="handleGoogleLogin()"]');
+                const originalText = document.getElementById('google-btn-text').innerText;
+                document.getElementById('google-btn-text').innerText = "جاري الاتصال...";
+                btn.disabled = true;
+
+                const provider = new firebase.auth.GoogleAuthProvider();
+                auth.signInWithPopup(provider)
+                    .then((result) => {
+                        const user = result.user;
+                        const userRef = db.collection("users").doc(user.uid);
+                        userRef.get().then((doc) => {
+                            if(!doc.exists) {
+                                userRef.set({
+                                    name: user.displayName,
+                                    email: user.email,
+                                    completedTasks: [],
+                                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                                }, { merge: true });
+                            }
+                        });
+                    })
+                    .catch((error) => {
+                        console.error(error);
+                        alert("خطأ في تسجيل الدخول عبر Google: " + error.message);
+                        btn.disabled = false;
+                        document.getElementById('google-btn-text').innerText = originalText;
+                    });
+            }
+
+            function showError(error, btn) {
+                const errorDiv = document.getElementById('auth-error');
+                errorDiv.classList.remove('hidden');
+                if(error.code === 'auth/email-already-in-use') errorDiv.innerText = "هذا البريد مسجل بالفعل";
+                else if(error.code === 'auth/wrong-password') errorDiv.innerText = "كلمة المرور غير صحيحة";
+                else if(error.code === 'auth/user-not-found') errorDiv.innerText = "لا يوجد حساب بهذا البريد";
+                else errorDiv.innerText = "حدث خطأ: " + error.message;
+
+                btn.disabled = false;
+                btn.innerText = isRegisterMode ? "تسجيل و بدء" : "دخول";
+            }
+
+            window.handleLogout = function() {
+                auth.signOut().then(() => { location.reload(); });
+            }
+
+            auth.onAuthStateChanged((user) => {
+                if (user) {
+                    currentUser = user;
+                    document.getElementById('security-overlay').style.display = 'none';
+                    document.getElementById('app-wrapper').classList.remove('hidden');
+                    document.getElementById('user-display-name').innerText = user.displayName || user.email;
+                    
+                    loadUserData(user.uid);
+                    initApp();
+                } else {
+                    document.getElementById('security-overlay').style.display = 'flex';
+                    document.getElementById('app-wrapper').classList.add('hidden');
+                }
+            });
+
+            // 🟢 إصلاح 2: معالجة حالة عدم وجود ملف للمستخدم وإنشاؤه فوراً
+            function loadUserData(uid) {
+                db.collection("users").doc(uid).onSnapshot((doc) => {
+                    if (doc.exists) {
+                        const data = doc.data();
+                        completedTasks = data.completedTasks || [];
+                        updateDashboard();
+                        if(currentView !== 'dashboard' && currentView !== 'reviews') {
+                            renderTasks(currentView, window.currentFilter);
+                            updateSubjectProgress(currentView);
+                        }
+                    } else {
+                        // الإنشاء التلقائي لحل مشكلة الحسابات المفقودة
+                        db.collection("users").doc(uid).set({
+                            email: currentUser.email || '',
+                            completedTasks: [],
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                        }, { merge: true });
+                    }
+                });
+            }
+
+            // 🟢 إصلاح 3: إجبارية الحفظ باستخدام (set + merge) بدلاً من update
+            window.toggleTask = function(id, key) {
+                if (!currentUser) return;
+                
+                // 1. Update UI Locally First (Instant Response)
+                const isDone = completedTasks.includes(id);
+                if (isDone) {
+                    completedTasks = completedTasks.filter(t => t !== id);
+                } else {
+                    completedTasks.push(id);
+                }
+                
+                // 2. Update Progress Bars immediately
+                updateSubjectProgress(key);
+                updateDashboard();
+
+                // 3. Sync with Firebase إجبارياً
+                const userRef = db.collection("users").doc(currentUser.uid);
+                if (isDone) {
+                    userRef.set({ 
+                        completedTasks: firebase.firestore.FieldValue.arrayRemove(id) 
+                    }, { merge: true }).catch(err => console.error("Save error:", err));
+                } else {
+                    userRef.set({ 
+                        completedTasks: firebase.firestore.FieldValue.arrayUnion(id) 
+                    }, { merge: true }).catch(err => console.error("Save error:", err));
+                }
+            }
+
+            // --- APP CURRICULUM DATA ---
+            const subjectsData = {
+                arabic: {
+                    title: "اللغة العربية وديداكتيكها",
+                    description: "المعارف الأكاديمية والديداكتيك (المنهجية)",
+                    tasks: [
+                        { id: 'ar_1', text: "ضبط قواعد الإعراب الأساسية (النواسخ، المفاعيل، التوابع)", category: "knowledge", type: "high" },
+                        { id: 'ar_2', text: "إتقان قواعد الصرف (الميزان الصرفي، تصريف المعتل والصحيح، المشتقات)", category: "knowledge", type: "high" },
+                        { id: 'ar_3', text: "قواعد الإملاء (الهمزات، التاء المربوطة والمبسوطة، الألف اللينة)", category: "knowledge", type: "medium" },
+                        { id: 'ar_4', text: "البلاغة والأساليب (التشبيه، الاستعارة، الطباق - مستوى أساسي)", category: "knowledge", type: "low" },
+                        { id: 'ar_5', text: "استيعاب منهجية تدريس القراءة (المستويات الدنيا: الوعي الصوتي، المبدأ الألفبائي)", category: "didactics", type: "high" },
+                        { id: 'ar_6', text: "منهجية تدريس القراءة (المستويات العليا: استراتيجيات الفهم القرائي)", category: "didactics", type: "high" },
+                        { id: 'ar_7', text: "خطوات درس التراكيب والصرف والتحويل (بناء المفهوم، الترييض، التقويم)", category: "didactics", type: "high" },
+                        { id: 'ar_8', text: "منهجية التعبير الكتابي والإنشاء (التخطيط، المسودة، المراجعة، العرض)", category: "didactics", type: "medium" },
+                        { id: 'ar_9', text: "إعداد جذاذة نمطية لدرس لغوي ودرس قرائي", category: "didactics", type: "high" },
+                        { id: 'ar_10', text: "تحليل وضعية تقويمية (تحديد نوع الخطأ ومصدره ومعالجته)", category: "didactics", type: "high" }
+                    ]
+                },
+                french: {
+                    title: "اللغة الفرنسية وديداكتيكها",
+                    description: "المعارف الأكاديمية والديداكتيك (المنهجية)",
+                    tasks: [
+                        { id: 'fr_1', text: "Grammaire: Les classes de mots, la phrase simple et complexe, voix active/passive", category: "knowledge", type: "high" },
+                        { id: 'fr_2', text: "Conjugaison: Maîtrise des temps du récit (Imparfait/Passé Simple) et du discours", category: "knowledge", type: "high" },
+                        { id: 'fr_3', text: "Orthographe: Accord du participe passé, pluriel des noms composés", category: "knowledge", type: "medium" },
+                        { id: 'fr_4', text: "Lexique: Synonymie, antonymie, champ lexical, formation des mots", category: "knowledge", type: "medium" },
+                        { id: 'fr_5', text: "Didactique de l'Oral: Compréhension et Production (les étapes méthodologiques)", category: "didactics", type: "high" },
+                        { id: 'fr_6', text: "Didactique de la Lecture: Phonèmes (1-2 AP) vs Lecture compréhension (3-6 AP)", category: "didactics", type: "high" },
+                        { id: 'fr_7', text: "Didactique de l'Écrit: Production écrite (Planification, Mise en texte, Révision)", category: "didactics", type: "medium" },
+                        { id: 'fr_8', text: "Fiche pédagogique: Savoir structurer une fiche (Objectifs, Tâches, Modalités)", category: "didactics", type: "high" },
+                        { id: 'fr_9', text: "Évaluation et Remédiation: Types d'erreurs et activités de soutien", category: "didactics", type: "high" }
+                    ]
+                },
+                math: {
+                    title: "الرياضيات وديداكتيكها",
+                    description: "المعارف الأكاديمية والديداكتيك (المنهجية)",
+                    tasks: [
+                        { id: 'mt_1', text: "الأعداد والحساب: العمليات الأربع، الكسور، الأعداد العشرية، القوى", category: "knowledge", type: "high" },
+                        { id: 'mt_2', text: "الهندسة: حساب المساحات والحجوم، مبرهنة فيتاغورس وطاليس (مستوى إعدادي)", category: "knowledge", type: "high" },
+                        { id: 'mt_3', text: "القياس: وحدات الطول، الكتلة، المساحة، الحجم، والزمن", category: "knowledge", type: "medium" },
+                        { id: 'mt_4', text: "التناسبية وتنظيم البيانات (الإحصاء البسيط)", category: "knowledge", type: "medium" },
+                        { id: 'mt_5', text: "نهج الرياضيات: حل المشكلات (La résolution de problèmes) ومراحلها", category: "didactics", type: "high" },
+                        { id: 'mt_6', text: "نظرية الوضعيات الديداكتيكية (بروسو): فعل، صياغة، تصديق، مأسسة", category: "didactics", type: "high" },
+                        { id: 'mt_7', text: "العد والحساب الذهني: تقنيات ومنهجية التدريس", category: "didactics", type: "medium" },
+                        { id: 'mt_8', text: "الأخطاء الشائعة في الرياضيات وكيفية معالجتها (العائق الابستمولوجي)", category: "didactics", type: "medium" },
+                        { id: 'mt_9', text: "إعداد مقاطع تعليمية لدرس في الهندسة ودرس في الأعداد", category: "didactics", type: "high" }
+                    ]
+                },
+                science: {
+                    title: "النشاط العلمي وديداكتيكه",
+                    description: "المعارف الأكاديمية والديداكتيك (المنهجية)",
+                    tasks: [
+                        { id: 'sc_1', text: "علوم الحياة: وظائف الاقتيات (هضم، تنفس، دوران)، التوالد، دورة الحياة", category: "knowledge", type: "high" },
+                        { id: 'sc_2', text: "العلوم الفيزيائية: حالات المادة، الكهرباء البسيطة، الضوء، الطاقة", category: "knowledge", type: "high" },
+                        { id: 'sc_3', text: "علوم الأرض والفضاء: تعاقب الليل والنهار، الفصول، النظام الشمسي", category: "knowledge", type: "medium" },
+                        { id: 'sc_4', text: "نهج التقصي (Démarche d'investigation): مراحله وخطواته بالتفصيل", category: "didactics", type: "high" },
+                        { id: 'sc_5', text: "إعداد وضعية انطلاق (Situation déclenchante) وطرح الفرضيات", category: "didactics", type: "high" },
+                        { id: 'sc_6', text: "التجريب والمناولة: كيفية تدبير التجارب في القسم", category: "didactics", type: "medium" },
+                        { id: 'sc_7', text: "المشروع التكنولوجي: خطواته وأهدافه", category: "didactics", type: "low" }
+                    ]
+                },
+                education: {
+                    title: "علوم التربية والمستجدات",
+                    description: "نظريات التعلم، البيداغوجيات، والمستجدات",
+                    tasks: [
+                        { id: 'ed_1', text: "نظريات التعلم: السلوكية، البنائية، السوسيوبنائية، المعرفية (روادها ومفاهيمها)", category: "knowledge", type: "high" },
+                        { id: 'ed_2', text: "علم النفس النمو: مراحل النمو عند بياجيه وفرويد (الطفولة والمراهقة)", category: "knowledge", type: "high" },
+                        { id: 'ed_3', text: "البيداغوجيات النشيطة: الفارقية، الخطأ، اللعب، المشروع، حل المشكلات", category: "knowledge", type: "high" },
+                        { id: 'ed_4', text: "القانون الإطار 51.17: المبادئ والمرتكزات الأساسية", category: "knowledge", type: "medium" },
+                        { id: 'ed_5', text: "خارطة الطريق 2022-2026: الأهداف والالتزامات", category: "knowledge", type: "high" },
+                        { id: 'ed_6', text: "مقاربة التدريس وفق المستوى المناسب (TaRL): المبادئ والسيرورة", category: "didactics", type: "high" },
+                        { id: 'ed_7', text: "الحياة المدرسية: الأندية، مشروع المؤسسة، مجالس المؤسسة", category: "knowledge", type: "medium" },
+                        { id: 'ed_8', text: "أخلاقيات المهنة والمسؤولية الإدارية والتربوية للمدرس", category: "knowledge", type: "low" }
+                    ]
+                }
+            };
+
+            function initApp() {
+                initCharts();
+                updateDashboard();
+                
+                const btn = document.getElementById('mobile-menu-btn');
+                if(btn) {
+                    const newBtn = btn.cloneNode(true);
+                    btn.parentNode.replaceChild(newBtn, btn);
+                    newBtn.addEventListener('click', () => {
+                        const sb = document.getElementById('sidebar');
+                        sb.classList.toggle('hidden');
+                        sb.classList.toggle('absolute');
+                    });
+                }
+            }
+
+            window.switchView = function(viewName) {
+                currentView = viewName;
+                document.querySelectorAll('.nav-item').forEach(el => {
+                    el.classList.remove('active');
+                    if (el.getAttribute('onclick') && el.getAttribute('onclick').includes(viewName)) el.classList.add('active');
+                });
+
+                ['view-dashboard', 'view-subject', 'view-reviews'].forEach(id => {
+                    document.getElementById(id).classList.add('hidden');
+                });
+
+                if (viewName === 'dashboard') {
+                    document.getElementById('view-dashboard').classList.remove('hidden');
+                    updateDashboard();
+                } else if (viewName === 'reviews') {
+                    document.getElementById('view-reviews').classList.remove('hidden');
+                } else {
+                    document.getElementById('view-subject').classList.remove('hidden');
+                    renderSubjectView(viewName);
+                }
+
+                if(window.innerWidth < 768) {
+                    document.getElementById('sidebar').classList.add('hidden');
+                }
+            }
+
+            function renderSubjectView(key) {
+                const data = subjectsData[key];
+                document.getElementById('subject-title').innerText = data.title;
+                document.getElementById('subject-desc').innerText = data.description;
+                renderTasks(key, window.currentFilter); 
+                updateSubjectProgress(key);
+            }
+
+            function renderTasks(key, filter) {
+                const container = document.getElementById('tasks-container');
+                container.innerHTML = '';
+                
+                subjectsData[key].tasks.forEach(task => {
+                    if (filter !== 'all' && task.category !== filter) return;
+                    
+                    const isDone = completedTasks.includes(task.id);
+                    
+                    let borderColor = 'border-green-300';
+                    if (task.type === 'high') borderColor = 'border-red-400';
+                    if (task.type === 'medium') borderColor = 'border-orange-300';
+                    
+                    const el = document.createElement('div');
+                    el.className = `flex items-center p-4 rounded-lg shadow-sm border-r-4 ${borderColor} bg-white hover:shadow-md transition-all group`;
+                    
+                    el.innerHTML = `
+                        <label class="flex items-center w-full cursor-pointer p-1">
+                            <div class="relative flex items-center justify-center w-6 h-6 shrink-0">
+                                <input type="checkbox" onchange="window.toggleTask('${task.id}', '${key}')" 
+                                       class="peer appearance-none w-full h-full border-2 border-brand-300 rounded bg-white checked:bg-brand-600 checked:border-brand-600 transition-all cursor-pointer" 
+                                       ${isDone ? 'checked' : ''}>
+                                <i class="fas fa-check absolute text-white text-xs opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity"></i>
+                            </div>
+                            
+                            <div class="mr-4 flex-1">
+                                <div class="text-sm font-bold text-gray-700 group-has-[:checked]:line-through group-has-[:checked]:text-gray-400 transition-all">
+                                    ${task.text}
+                                </div>
+                            </div>
+                            
+                            ${task.type === 'high' ? '<span class="text-[10px] bg-red-50 text-red-600 border border-red-200 px-2 py-1 rounded font-bold mr-2 whitespace-nowrap">أولوية قصوى</span>' : ''}
+                            ${task.type === 'medium' ? '<span class="text-[10px] bg-orange-50 text-orange-600 border border-orange-200 px-2 py-1 rounded font-bold mr-2 whitespace-nowrap">أولوية متوسطة</span>' : ''}
+                        </label>
+                    `;
+                    container.appendChild(el);
+                });
+            }
+
+            window.filterTasks = function(category) {
+                window.currentFilter = category;
+                renderTasks(currentView, category);
+                const buttons = document.querySelectorAll('#view-subject header + div button');
+                buttons.forEach(btn => {
+                    if(btn.innerText.includes(category === 'all' ? 'الكل' : (category === 'knowledge' ? 'المعارف' : 'الديداكتيك'))) {
+                        btn.classList.add('bg-brand-100', 'text-brand-800');
+                        btn.classList.remove('bg-white', 'text-gray-600');
+                    } else {
+                        btn.classList.remove('bg-brand-100', 'text-brand-800');
+                        btn.classList.add('bg-white', 'text-gray-600');
+                    }
+                });
+            }
+
+            function updateSubjectProgress(key) {
+                if(!subjectsData[key]) return;
+                const tasks = subjectsData[key].tasks;
+                const done = tasks.filter(t => completedTasks.includes(t.id)).length;
+                const pct = Math.round((done / tasks.length) * 100);
+                document.getElementById('subject-percent').innerText = `${pct}%`;
+                document.getElementById('subject-progress-bar').style.width = `${pct}%`;
+            }
+
+            function updateDashboard() {
+                let total = 0, done = 0;
+                const data = [];
+                
+                for (const [k, v] of Object.entries(subjectsData)) {
+                    const sDone = v.tasks.filter(t => completedTasks.includes(t.id)).length;
+                    total += v.tasks.length;
+                    done += sDone;
+                    data.push(Math.round((sDone / v.tasks.length) * 100));
+                }
+
+                document.getElementById('stat-completed').innerText = done;
+                document.getElementById('stat-total').innerText = `/ ${total}`;
+
+                if(progressChartInst) {
+                    progressChartInst.data.datasets[0].data = data;
+                    progressChartInst.update();
+                }
+            }
+
+            function initCharts() {
+                if(weightChartInst) weightChartInst.destroy();
+                if(progressChartInst) progressChartInst.destroy();
+
+                const ctx1 = document.getElementById('weightChart');
+                if(ctx1) {
+                    weightChartInst = new Chart(ctx1.getContext('2d'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['العربية', 'الفرنسية', 'الرياضيات', 'العلوم', 'علوم التربية'],
+                            datasets: [{
+                                data: [20, 20, 15, 10, 35], 
+                                backgroundColor: ['#a18072', '#8a6a5c', '#38b2ac', '#4fd1c5', '#ed8936'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Tajawal' } } } } }
+                    });
+                }
+
+                const ctx2 = document.getElementById('progressChart');
+                if(ctx2) {
+                    progressChartInst = new Chart(ctx2.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: ['العربية', 'الفرنسية', 'الرياضيات', 'العلوم', 'التربية'],
+                            datasets: [{
+                                label: 'نسبة الإنجاز %',
+                                data: [0,0,0,0,0],
+                                backgroundColor: '#38b2ac', borderRadius: 5
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            scales: { y: { beginAtZero: true, max: 100 } },
+                            plugins: { legend: { display: false } }
+                        }
+                    });
+                }
+            }
+        }); 
+    </script>
+</body>
+</html>
